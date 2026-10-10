@@ -1,0 +1,86 @@
+## 共享实例-PostgreSQL
+
+PostgreSQL 共享实例面向需要 PG 生态的个人项目与轻量业务。用户在控制台 **共享实例-PostgreSQL**（`/dashboard/userPg`）中申请独立数据库，按年付费开通。
+
+与 MySQL 共享实例相互独立：命名空间、资源池与连接方式互不影响。详见 [共享实例-MySQL](/docs/user-db)、[产品公告](/blog/postgresql-shared-instance)。
+
+### 套餐说明（基础版 Basic）
+
+| 项目 | 说明 |
+| --- | --- |
+| 价格 | ¥29.9 / 年 |
+| 存储 | 1024 MB（超出可按超限规则计费） |
+| 连接数 | 最高 30 |
+| 版本 | PostgreSQL 17 |
+| 区域 | 中国（`cn`）、新加坡（`sg`） |
+
+规格以控制台创建页实时展示为准。
+
+### 创建数据库
+
+1. 进入 **控制台 → 共享实例-PostgreSQL**。
+2. 点击 **创建**，填写：
+   - 数据库名称、数据库用户
+   - PostgreSQL 版本
+   - 节点区域（中国 / 新加坡）
+3. 选择支付方式完成支付后，系统自动开库并跳转详情页。
+
+库名、用户名须符合平台命名规则（小写字母开头，字母 / 数字 / 下划线，长度有上下限），且不可使用系统保留名（如 `postgres`、`template0`、`template1` 等）。
+
+### 默认扩展：pgvector
+
+新购数据库会在开库时自动执行：
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+即可直接使用 [pgvector](https://github.com/pgvector/pgvector) 向量类型与索引，无需自行申请安装扩展。例如：
+
+```sql
+CREATE TABLE items (
+  id bigserial PRIMARY KEY,
+  embedding vector(3)
+);
+
+INSERT INTO items (embedding) VALUES ('[1,2,3]');
+
+SELECT * FROM items
+ORDER BY embedding <-> '[3,1,2]'
+LIMIT 5;
+```
+
+可用扩展以实例已预装能力为准；当前默认开通 `vector`。
+
+### 列表操作
+
+| 操作 | 说明 |
+| --- | --- |
+| 详情 | 查看连接信息与用量 |
+| 重置密码 | 生成随机新密码 |
+| 续费 | 延长到期时间 |
+| 释放连接 | 断开该库活跃连接 |
+| 删除 / 释放 | 删除实例；未到期付费库可产生重建权益 |
+
+### 基本信息（详情页）
+
+路径：`/dashboard/userPg/detail/:id`
+
+- 公网连接地址、数据库名称、账号、密码
+- 状态、版本、节点区域、套餐与到期时间
+- 用量：当前连接数、存储占用
+
+应用侧请使用 PostgreSQL 客户端或驱动连接（`psql`、JDBC、`psycopg` 等），连接串形如：
+
+```text
+postgresql://<db_user>:<password>@<host>:<port>/<db_name>
+```
+
+### 续费与释放权益
+
+- **续费**：`/dashboard/userPg/renew/:id`，按月数延长到期时间。
+- **释放权益**：在有效期内删除付费库后，可在有效期内按原套餐规格免费重建一次（以控制台提示为准）。
+
+### 小结
+
+共享实例-PostgreSQL 提供开箱即用的 PG 17 数据库，默认启用 `vector` 扩展，适合向量检索、JSONB 与常规业务库场景。

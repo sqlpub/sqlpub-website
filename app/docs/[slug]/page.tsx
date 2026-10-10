@@ -27,6 +27,7 @@ export function generateStaticParams() {
     { slug: "console" },
     { slug: "create-database" },
     { slug: "user-db" },
+    { slug: "user-pg" },
     { slug: "serverless-instance" },
     { slug: "connect-database" },
     { slug: "driver-connect" },

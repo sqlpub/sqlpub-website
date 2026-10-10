@@ -7,7 +7,7 @@ import { ChevronRight } from "lucide-react";
 const notices = [
   {
     id: 1,
-    text: "【公告】PostgreSQL 共享实例上线，支持在线新购，详情点击查看",
+    text: "【公告】PostgreSQL 共享实例上线，支持在线新购，默认启用 pgvector，详情点击查看",
     href: "/blog/postgresql-shared-instance",
     external: false,
   },

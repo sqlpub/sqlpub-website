@@ -2,22 +2,31 @@
 
 ## 创建数据库
 
-根据所选方案，在控制台的不同入口创建共享 schema 或 Serverless 独享实例。
+根据所选方案，在控制台的不同入口创建 MySQL / PostgreSQL 共享库或 Serverless 独享实例。
 
 ### 快速指引
 
 | 方案 | 控制台入口 | 详细文档 |
 | --- | --- | --- |
-| 免费版、基础版 | 共享实例 → 创建 | [共享实例](/docs/user-db) |
+| MySQL 免费版、基础版 | 共享实例-MySQL → 创建 | [共享实例-MySQL](/docs/user-db) |
+| PostgreSQL 基础版 | 共享实例-PostgreSQL → 创建 | [共享实例-PostgreSQL](/docs/user-pg) |
 | Serverless 版 | Serverless 实例 → 创建 | [Serverless 实例](/docs/serverless-instance) |
 
-### 共享实例（免费版 / 基础版）
+### 共享实例-MySQL（免费版 / 基础版）
 
-1. 登录 [控制台](https://console.sqlpub.com/user/login)，进入 **共享实例**。
+1. 登录 [控制台](https://console.sqlpub.com/user/login)，进入 **共享实例-MySQL**。
 2. 点击 **创建**，填写数据库名称、用户、MySQL 版本、资源类型与节点区域。
 3. 免费版立即创建；基础版需支付 <UserDbPlanPriceLabel planCode="Basic" /> 后创建。
 
-用户获得的是共享实例上的 **1 个独立 schema**。详见[共享实例](/docs/user-db)。
+用户获得的是共享实例上的 **1 个独立 schema**。详见 [共享实例-MySQL](/docs/user-db)。
+
+### 共享实例-PostgreSQL（基础版）
+
+1. 进入 **共享实例-PostgreSQL**，点击 **创建**。
+2. 填写数据库名称、用户、PostgreSQL 版本与节点区域，支付后自动开库。
+3. 开库时默认安装 **pgvector（`vector` 扩展）**，可直接用于向量检索。
+
+详见 [共享实例-PostgreSQL](/docs/user-pg) 与 [产品公告](/blog/postgresql-shared-instance)。
 
 ### Serverless 独享实例
 
@@ -29,6 +38,7 @@
 
 ### 创建后
 
-- 共享 schema：在共享实例 → **详情** 查看连接信息
+- MySQL 共享 schema：在共享实例-MySQL → **详情** 查看连接信息
+- PostgreSQL 共享库：在共享实例-PostgreSQL → **详情** 查看连接信息
 - Serverless 实例：在实例 **详情** 查看连接地址与管理员账号
 - 连接查询：参见[连接数据库](/docs/connect-database)、[驱动连接教程](/docs/driver-connect)与 [Web SQL 客户端](/docs/web-client)

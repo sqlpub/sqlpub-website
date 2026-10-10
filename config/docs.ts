@@ -22,7 +22,8 @@ export const docsNav: DocSection[] = [
     items: [
       { label: "控制台指南", slug: "console" },
       { label: "创建数据库", slug: "create-database" },
-      { label: "共享实例", slug: "user-db" },
+      { label: "共享实例-MySQL", slug: "user-db" },
+      { label: "共享实例-PostgreSQL", slug: "user-pg" },
       { label: "Serverless 实例", slug: "serverless-instance" },
       { label: "连接数据库", slug: "connect-database" },
       { label: "驱动连接教程", slug: "driver-connect" },

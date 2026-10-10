@@ -16,6 +16,7 @@ SQLPub 现已支持 **PostgreSQL 共享实例**新购。除原有 MySQL 共享�
 | 连接数 | 最高 30 |
 | 版本 | PostgreSQL 17 |
 | 区域 | 中国（`cn`）、新加坡（`sg`） |
+| 默认扩展 | pgvector（`vector`）开库自动安装 |
 
 套餐与区域、版本以控制台创建页实时展示为准。后续若调整规格或价格，会通过控制台与公告同步。
 
@@ -28,6 +29,10 @@ SQLPub 现已支持 **PostgreSQL 共享实例**新购。除原有 MySQL 共享�
 
 库名与用户名需符合平台命名规则（小写字母开头，字母 / 数字 / 下划线，长度有上下限），且不可使用系统保留名（如 `postgres`、`template0` 等）。
 
+## 默认启用 pgvector
+
+开库完成后会自动执行 `CREATE EXTENSION IF NOT EXISTS vector`，无需再手工安装扩展，可直接创建 `vector` 类型列与向量索引，适合 Embedding / RAG 等场景。使用说明见 [共享实例-PostgreSQL 文档](/docs/user-pg)。
+
 ## 与其它产品的关系
 
 - **共享实例-MySQL**：继续提供 MySQL 共享库，命名空间与 PostgreSQL 相互独立
@@ -37,6 +42,7 @@ SQLPub 现已支持 **PostgreSQL 共享实例**新购。除原有 MySQL 共享�
 ## 下一步
 
 1. 打开 [控制台 · 共享实例-PostgreSQL](https://console.sqlpub.com/dashboard/userPg) 立即申请
-2. 如有疑问，可通过 [问题留言](https://console.sqlpub.com/feedback) 或 QQ 交流群联系我们
+2. 查阅 [共享实例-PostgreSQL 文档](/docs/user-pg)
+3. 如有疑问，可通过 [问题留言](https://console.sqlpub.com/feedback) 或 QQ 交流群联系我们
 
 感谢你对 SQLPub 的支持。我们会持续完善 PostgreSQL 共享能力与运维体验。
