@@ -76,6 +76,17 @@ LIMIT 5;
 postgresql://<db_user>:<password>@<host>:<port>/<db_name>
 ```
 
+### REST API
+
+正常状态的 PostgreSQL 共享库可用于创建 API Key，并通过独立路径调用：
+
+| 操作 | 路径 |
+| --- | --- |
+| 查询 | `POST /api/v1/pgsql/databases/{db_name}/query` |
+| 执行 | `POST /api/v1/pgsql/databases/{db_name}/execute` |
+
+与 MySQL 的 `/api/v1/databases/...` 不共用。execute 返回 `{ rowsAffected, rows }`；插入取 ID 请使用 `RETURNING`。完整说明见 [API 文档](/docs/api)。
+
 ### 续费与释放权益
 
 - **续费**：`/dashboard/userPg/renew/:id`，按月数延长到期时间。
@@ -83,4 +94,4 @@ postgresql://<db_user>:<password>@<host>:<port>/<db_name>
 
 ### 小结
 
-共享实例-PostgreSQL 提供开箱即用的 PG 17 数据库，默认启用 `vector` 扩展，适合向量检索、JSONB 与常规业务库场景。
+共享实例-PostgreSQL 提供开箱即用的 PG 17 数据库，默认启用 `vector` 扩展，并支持独立 REST API，适合向量检索、JSONB 与常规业务库场景。
