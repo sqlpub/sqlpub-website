@@ -9,6 +9,42 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "sqlpub-mcp",
+    title: "SQLPub MCP 上线，用自然语言查询 MySQL 和 PostgreSQL",
+    date: "2026-12-18",
+    description:
+      "在 Codex、Cursor 或 Claude Code 里做一份订单周报，跟着 AI 查看表结构、核对 SQL、统计每日订单并分析执行计划。",
+    category: "产品",
+    readTime: 4,
+  },
+  {
+    slug: "december-product-updates",
+    title: "12 月产品更新：PostgreSQL 服务监控与 SLA 赔付记录",
+    date: "2026-12-18",
+    description:
+      "了解如何查看服务故障与恢复时间、核对补偿时长，以及付费开通、MySQL 出站流量和登录邮箱管理的变化。",
+    category: "产品",
+    readTime: 3,
+  },
+  {
+    slug: "mysql-table-permissions",
+    title: "如何让 AI 只访问指定的 MySQL 表和视图？",
+    date: "2026-12-17",
+    description:
+      "用一张订单日报视图配置 API Key 表级授权，再用两条查询验证 AI 能读到汇总数据、无法直接读取订单明细。",
+    category: "教程",
+    readTime: 3,
+  },
+  {
+    slug: "postgresql-rest-api",
+    title: "用 REST API 访问 PostgreSQL，几条 curl 命令做一个待办清单",
+    date: "2026-10-16",
+    description:
+      "从创建测试表开始，练习 PostgreSQL 共享库的增删改查，了解分页参数和 RETURNING 的用法。",
+    category: "教程",
+    readTime: 4,
+  },
+  {
     slug: "postgresql-shared-instance",
     title: "PostgreSQL 共享实例上线：支持在线新购",
     date: "2026-09-30",

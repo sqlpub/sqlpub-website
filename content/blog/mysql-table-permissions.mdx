@@ -1,0 +1,59 @@
+给 AI 一个只有「查询」权限的 API Key，它就只能看销售日报了吗？
+
+**只读仍然可能读到订单明细。** 如果一张订单表里同时有付款时间、收货地址和联系方式，而你只想让 AI 分析订单趋势，可以把每天的订单数做成 MySQL 视图，再把这个视图授权给 AI。
+
+## 先确定 AI 需要看到什么
+
+以 `shop` 库为例，我们希望 AI 能回答“哪天订单最多”，但不需要知道“谁买了什么”。这份报表只需要两列。
+
+| 日期 | 已支付订单数 |
+| --- | ---: |
+| 2026-12-07 | 128 |
+| 2026-12-08 | 156 |
+
+如果已经有这样的报表视图，直接使用即可。否则，可以在有建视图权限的 MySQL 客户端里执行下面的示例。这里假设每行是一笔订单，`paid_at` 按业务所在时区保存，`paid` 表示当前已支付。
+
+```sql
+CREATE VIEW shop.daily_paid_orders AS
+SELECT DATE(paid_at) AS paid_day, COUNT(*) AS orders_paid
+FROM shop.orders
+WHERE status = 'paid'
+GROUP BY DATE(paid_at);
+```
+
+授权前，先检查视图返回的列和数据范围。SQLPub 按视图名称授权，视图里包含哪些数据由它的定义决定。如果以后给视图增加字段，也要重新确认这些字段适合分享。
+
+## 给报表单独配置一个 Key
+
+1. 打开[密钥管理](https://console.sqlpub.com/account/apikey)，创建 API Key，或修改专用于报表的 Key。
+2. 操作权限只勾选 **查询**。在 **MySQL 表级授权** 中点击「添加表或视图」。
+3. 数据库选择 `shop`，表名或视图名选择 `daily_paid_orders`。确认清单中只有这一项，保存配置。
+4. 在 AI 客户端或报表工具中使用这个 Key。权限变更最多约需 10 秒生效。
+
+**清单留空表示沿用原来的操作权限。** 如果清空最后一项，MySQL 的表范围限制也会随之取消。想暂停这个 Key 的访问，请直接禁用它。
+
+## 用两条查询验证范围
+
+通过使用该 Key 的 SQLPub MCP 或 REST API，在 `shop` 库中分别执行下面两条查询。直接登录 MySQL 使用的是数据库账号，无法验证 API Key 的权限。
+
+第一条读取报表，应当成功。
+
+```sql
+SELECT paid_day, orders_paid
+FROM daily_paid_orders
+ORDER BY paid_day DESC;
+```
+
+第二条直接引用订单表，应当被拒绝。即使只统计总数，也需要有权访问 `orders`。
+
+```sql
+SELECT COUNT(*) FROM orders;
+```
+
+同样，如果查询将报表与 `users` 表关联，SQL 中直接引用的两者都需要授权。只看日报时，保留一个视图就够了。
+
+## 同一个 Key 还可以访问 PostgreSQL 吗？
+
+同一个 Key 的查询和执行权限对 MySQL 和 PostgreSQL 都生效。**表级授权目前仅支持 MySQL**，上面的清单不会限制 PostgreSQL。账号下还有 PostgreSQL 数据库时，请先确认它们的访问范围符合你的分享要求，再把 Key 配给客户端。
+
+进一步阅读：[API Key 查询与执行权限](/blog/api-key-permissions) · [MCP 接入指南](/docs/mcp)

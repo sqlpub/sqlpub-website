@@ -1,0 +1,83 @@
+做一个定时任务，每天读取待办清单，再把处理完的任务标记为完成。如果运行环境可以发送 HTTP 请求，就能通过 SQLPub REST API 操作 PostgreSQL 共享库，省去搭建数据库连接服务的步骤。
+
+下面用一个测试库和几条 `curl` 命令，完成新增、查询、更新和删除。你还会看到 PostgreSQL 的 `RETURNING` 如何省下一次查询。
+
+## 准备一张测试表
+
+在 PostgreSQL 测试库的 SQL 客户端里创建一张新表。以下示例使用默认的 `public` schema，假设库名为 `my_pg`。
+
+```sql
+CREATE TABLE demo_tasks (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title text NOT NULL,
+  done boolean NOT NULL DEFAULT false
+);
+```
+
+在[密钥管理](https://console.sqlpub.com/account/apikey)准备一个有「查询」和「执行」权限的 Key。如只读取已有数据，单独授予「查询」即可。
+
+在本机 Bash 终端里运行以下命令，把 `my_pg` 换成自己的库名。按提示输入 Key，输入过程不会回显。
+
+```bash
+read -rs -p 'SQLPub API Key: ' SQLPUB_API_KEY
+echo
+base='https://api.sqlpub.com/api/v1/pgsql/databases/my_pg'
+
+sqlpub_post() {
+  curl -sS -X POST "$base/$1" \
+    -H "Authorization: Bearer $SQLPUB_API_KEY" \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+}
+```
+
+这个小函数把请求发往 `query` 或 `execute`，并从标准输入读取 JSON。后面的示例需要在同一个终端依次运行。
+
+## 新增任务，直接拿到编号
+
+```bash
+sqlpub_post execute <<'JSON'
+{"sql":"INSERT INTO demo_tasks (title) VALUES ('整理本周报表') RETURNING id, title, done"}
+JSON
+```
+
+查看响应里的 `rows`。加上 `RETURNING` 后，数据库会把刚写入的编号、标题和状态一起返回。PostgreSQL 接口不提供 `lastInsertId`，也无需再查询“最新一条”来猜测编号。
+
+## 读取还没完成的任务
+
+```bash
+sqlpub_post query <<'JSON'
+{"sql":"SELECT id, title, done FROM demo_tasks WHERE done = false ORDER BY id","current":1,"pageSize":10}
+JSON
+```
+
+查询结果在 `data` 数组中。这里读取第一页，每页 10 条。服务端会自动追加分页子句，SQL 里无需再写 `LIMIT` 或 `OFFSET`。按唯一的 `id` 排序，可以让同一批数据的分页顺序保持稳定。
+
+## 标记完成，再清理测试数据
+
+下面假设新增时返回的编号为 `1`。请把两条语句中的 `1` 都换成你刚刚拿到的编号，只操作这条测试任务。
+
+```bash
+sqlpub_post execute <<'JSON'
+{"sql":"UPDATE demo_tasks SET done = true WHERE id = 1 RETURNING id, done"}
+JSON
+```
+
+确认返回的 `done` 为 `true` 后，再删除测试任务。这里额外检查完成状态，避免删掉尚未完成的任务。
+
+```bash
+sqlpub_post execute <<'JSON'
+{"sql":"DELETE FROM demo_tasks WHERE id = 1 AND done = true RETURNING id"}
+JSON
+unset SQLPUB_API_KEY
+```
+
+删除操作返回的编号可以用来核对实际删除的记录。测试表会保留，方便下次练习。
+
+## 接入自己的应用
+
+PostgreSQL 路径中有一段容易漏写的 `/pgsql/`。从 MySQL 示例迁移时，记得同时检查路径和返回字段。
+
+上面的例子适合本机脚本、定时任务和能安全保管密钥的工作流。面向公众的网页或小程序请通过自己的服务端调用，避免把 API Key 放进前端代码。示例使用固定 SQL，请勿把用户输入直接拼入语句。
+
+完整路径、权限和时间字段格式见 [REST API 文档](/docs/api)。
