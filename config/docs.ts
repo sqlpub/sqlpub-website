@@ -36,6 +36,7 @@ export const docsNav: DocSection[] = [
     title: "参考",
     items: [
       { label: "API 文档", slug: "api" },
+      { label: "MCP 接入指南", slug: "mcp" },
       { label: "账号与账单", slug: "account-billing" },
       { label: "使用限制", slug: "limits" },
     ],

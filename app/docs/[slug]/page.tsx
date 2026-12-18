@@ -35,6 +35,7 @@ export function generateStaticParams() {
     { slug: "scale-database" },
     { slug: "backup" },
     { slug: "api" },
+    { slug: "mcp" },
     { slug: "account-billing" },
     { slug: "limits" },
   ];

@@ -1,0 +1,53 @@
+## SQLPub MCP 接入指南
+
+SQLPub MCP 让 AI 客户端通过只读工具访问 MySQL 和 PostgreSQL。客户端负责理解问题、生成 SQL 和解释结果。查询结果会返回客户端，请只连接可信的客户端，并确认数据可以交给所用模型处理。
+
+### 1. 准备 API Key
+
+登录 [控制台的密钥管理](https://console.sqlpub.com/account/apikey)，选择已启用且有查询权限的 Key。新建 Key 需要账号下有状态正常的付费 MySQL 共享库或 PostgreSQL 共享库。
+
+建议为 AI 单独创建只勾选「查询」的 Key。即使 Key 有执行权限，MCP 也只提供只读工具，但同一密钥仍可用于 REST API。
+
+- **MySQL** 可以限制允许访问的表和视图。未设置清单时，不额外限制表的范围。
+- **PostgreSQL** 暂不支持按 Key 设置表级权限。MySQL 的表清单不会限制 PostgreSQL。
+
+### 2. 连接 AI 客户端
+
+在所选 Key 旁点击 **MCP 接入**。复制的配置可能包含完整密钥，请保存在本机，不要粘贴到 AI 对话或提交到代码仓库。
+
+- **Codex** 把配置添加到 `~/.codex/config.toml`，保存后重启。也可以展开「使用 Codex CLI 安装」，按提示设置环境变量后运行命令。
+- **Cursor** 把配置添加到 `~/.cursor/mcp.json`。如果已有其他服务，只合并 `mcpServers` 下的 `sqlpub` 项。
+- **Claude Code** 在 macOS 或 Linux 终端设置 `SQLPUB_API_KEY` 环境变量，执行弹窗提供的命令。
+- **其他客户端** 选择 Streamable HTTP，填写下方地址，添加名为 `Authorization` 的请求头，粘贴「通用」选项卡提供的完整值。
+
+```text
+https://mcp.sqlpub.com/mcp
+```
+
+### 3. 验证连接
+
+在客户端新建对话，先确认可访问的数据库，再选择一个库查询。将示例中的库名和表名替换为实际名称。
+
+> 用 SQLPub 列出我能访问的数据库。
+
+> 查看 shop 库的 orders 表结构，帮我写一条按天统计已支付订单数的只读 SQL。先展示语句，等我确认后再查询。
+
+> 查看这条 SQL 的执行计划，解释是否需要添加索引。
+
+### 工具与限制
+
+| 工具 | 用途 |
+| --- | --- |
+| `list_databases` | 获取数据库名称和类型 |
+| `list_tables` | 查看表和视图 |
+| `describe_table` | 查看字段、注释及索引 |
+| `run_sql` | 执行一条只读查询 |
+| `explain_sql` | 查看查询计划，不执行 ANALYZE |
+
+数据库类型使用 `mysql` 或 `postgresql`。PostgreSQL 查看表结构时默认使用 `public`，其他 schema 请明确指定。每次查询或执行计划最多返回 100 行，元数据最多返回 1000 行。若 `truncated` 为 true，结果已截断。统计总数时使用 COUNT，避免只统计返回的行数。
+
+### 常见问题
+
+- **MCP 接入按钮不可用** 检查 Key 是否已启用并有查询权限。
+- **返回 401 或 403** 检查密钥和权限。手动设置请求头时，值应为 `Bearer`、一个空格和完整密钥。权限变更最多约 10 秒生效。
+- **能列出库，但查询失败** 先用 `list_tables` 核对表名和访问范围。MySQL 查询需要引用表，PostgreSQL 查询要使用正确的 schema。仍失败时请提供请求时间和请求 ID，不要发送密钥。
