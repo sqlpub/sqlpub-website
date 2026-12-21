@@ -9,6 +9,15 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "mysql-ca-mysql2",
+    title: "用 mysql2 连接 SQLPub 共享 MySQL，如何校验证书和主机名？",
+    date: "2026-12-21",
+    description:
+      "遇到 SELF_SIGNED_CERT_IN_CHAIN 时，下载 SQLPub CA 证书，配置 Node.js 连接池，并排查域名不匹配的问题。",
+    category: "教程",
+    readTime: 3,
+  },
+  {
     slug: "sqlpub-mcp",
     title: "SQLPub MCP 上线，用自然语言查询 MySQL 和 PostgreSQL",
     date: "2026-12-18",

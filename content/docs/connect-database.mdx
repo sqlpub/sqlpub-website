@@ -27,10 +27,22 @@
 2. 使用命令行或图形化工具连接：
 
 ```bash
-mysql -h <host> -P <port> -u <user> -p<password> <database>
+mysql -h <host> -P <port> -u <user> -p <database>
 ```
 
 支持 MySQL Workbench、DBeaver、Navicat 等。
+
+#### 共享 MySQL 的 TLS 连接
+
+[下载 CA 证书](https://console.sqlpub.com/certs/sqlpub-mysql-ca.pem)，将文件保存在当前目录。使用 MySQL 8 客户端时，选择 `VERIFY_IDENTITY` 同时验证证书链和主机名。下面的命令会提示输入密码。
+
+```bash
+mysql --host=xxx.sqlpub.com --port=3306 \
+  --user=my_user --password --database=my_db \
+  --ssl-ca=./sqlpub-mysql-ca.pem --ssl-mode=VERIFY_IDENTITY
+```
+
+将示例中的域名、端口、账号和数据库名替换为实例详情中的值。图形客户端可在 SSL 设置中选择同一个 CA 文件，并开启主机名校验。
 
 各语言驱动连接示例请参阅 [驱动连接教程](/docs/driver-connect)（Node.js、Python、Java、Go 等）。
 

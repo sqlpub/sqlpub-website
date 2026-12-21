@@ -1,0 +1,59 @@
+用 Node.js 连接 MySQL 时，如果看到 `SELF_SIGNED_CERT_IN_CHAIN`，你可能搜到过一个能让报错立刻消失的办法：把 `rejectUnauthorized` 设为 `false`。连接虽然成功了，客户端却失去了判断对方身份的重要依据。
+
+SQLPub 共享 MySQL 实例现在提供 [CA 证书下载](https://console.sqlpub.com/certs/sqlpub-mysql-ca.pem)。如果你用的是 mysql2，可以保留证书校验，再让驱动核对连接的域名。
+
+## 为什么填对了密码，还会报证书错误？
+
+连接数据库时，双方各有一个问题要确认。数据库需要通过账号和密码确认你是谁。在交出密码之前，你的应用也需要确认对面是你要访问的数据库服务。
+
+SQLPub 共享 MySQL 使用私有 CA 签发的证书。Node.js 默认信任的证书列表里通常没有这个 CA，因此即使账号、密码都正确，连接也可能在 TLS 握手阶段失败。给这个连接池单独指定 CA，就能告诉驱动该信任谁，不必改变其他网络请求的信任设置。
+
+## 给现有连接池加上三行配置
+
+打开[共享实例列表](https://console.sqlpub.com/dashboard/userDb)，进入目标 MySQL 实例的基本信息页。在 **SSL/TLS** 一栏下载 CA 证书，把 `sqlpub-mysql-ca.pem` 和创建连接池的脚本放在同一目录。如果应用运行在容器里，也要把证书放进容器。
+
+假设你已经把账号、密码和数据库名放在环境变量中，下面是一个 CommonJS 连接池示例。
+
+```javascript
+const mysql = require("mysql2/promise");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  ssl: {
+    ca: fs.readFileSync(path.join(__dirname, "sqlpub-mysql-ca.pem")),
+    rejectUnauthorized: true,
+    verifyIdentity: true,
+  },
+});
+```
+
+这三个选项分别回答了三个问题。
+
+- `ca` 指定用哪张 CA 证书建立信任。
+- `rejectUnauthorized: true` 要求服务端证书链通过验证。证书过期或签发方不受信任时，连接会失败。
+- `verifyIdentity: true` 要求证书覆盖你填写的主机名。即使两个服务的证书由同一个 CA 签发，也要检查当前域名是否匹配。
+
+请使用支持 `verifyIdentity` 的新版 mysql2。填写公网连接地址时，把冒号前的域名放入 `DB_HOST`，端口放入 `DB_PORT`。不要把解析出来的 IP 地址填进主机名一栏。
+
+## 怎样确认配置生效？
+
+保存后重启应用，让连接池建立新连接。已有的连接不会重新执行 TLS 握手。你可以在上面的示例末尾临时加一条查询：
+
+```javascript
+pool.query("SELECT 1 AS ok")
+  .then(([rows]) => console.log(rows[0].ok))
+  .catch((error) => console.error(error.code, error.message))
+  .finally(() => pool.end());
+```
+
+这段代码适合单独测试，长期运行的服务应保留连接池。输出 `1` 表示新连接能执行查询。单看查询结果无法判断驱动是否校验了主机名，还要核对驱动版本和实际生效的 `ssl` 配置。
+
+如果报错变成 `ERR_TLS_CERT_ALTNAME_INVALID`，先检查是否用了自定义别名。比如应用一直用 `db.example.com` 指向实例公网域名，DNS 能解析到同一个地址，但服务端证书未必包含这个别名。换回控制台显示的原始域名再试。如果原始域名仍然不匹配，请向[技术支持](https://console.sqlpub.com/feedback)提供实例域名、端口、驱动版本和错误码，不要附上密码或完整连接串。
+
+[驱动连接教程](/docs/driver-connect)中有完整的环境变量和单连接示例。如果想先在终端里验证证书，也可以使用 [MySQL 命令行客户端](/docs/connect-database)。

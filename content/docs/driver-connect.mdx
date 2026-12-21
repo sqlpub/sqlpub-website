@@ -24,50 +24,85 @@ export DB_PASSWORD=your_password
 export DB_NAME=my_db
 ```
 
+### MySQL 共享实例的 CA 证书
+
+[下载 CA 证书（sqlpub-mysql-ca.pem）](https://console.sqlpub.com/certs/sqlpub-mysql-ca.pem) · 适用于 SQLPub 共享 MySQL 免费版和基础版。
+
+在服务器上，可用以下命令将证书下载到当前目录。
+
+```bash
+curl -fsSLo sqlpub-mysql-ca.pem https://console.sqlpub.com/certs/sqlpub-mysql-ca.pem
+```
+
+也可以在[共享实例列表](https://console.sqlpub.com/dashboard/userDb)中打开实例详情，点击 **SSL/TLS → 下载 CA 证书**。将证书放在应用运行环境可读的位置，在客户端的 **CA 证书** 字段中指定该文件。客户端证书和客户端私钥字段留空。
+
+请使用控制台提供的公网域名，将端口单独填写。开启证书链和主机名校验后，如果驱动提示域名不匹配，请检查是否使用了 IP 地址或自定义别名。不要关闭证书校验。
+
 ### Node.js
 
-推荐使用 [mysql2](https://github.com/sidorares/node-mysql2)。
-
-**安装：**
+以下示例使用共享 MySQL 实例。安装支持 `verifyIdentity` 的新版 [mysql2](https://github.com/sidorares/node-mysql2)，按上表设置环境变量，并把下载的证书与脚本放在同一目录。
 
 ```bash
 npm install mysql2
 ```
 
-**基础连接：**
+**测试单个连接**
+
+将以下代码保存为 `check-mysql.cjs`，执行 `node check-mysql.cjs`。连接和查询成功时输出 `1`。
 
 ```javascript
 const mysql = require("mysql2/promise");
+const fs = require("node:fs");
+const path = require("node:path");
 
 async function main() {
   const connection = await mysql.createConnection({
     host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
+    port: Number(process.env.DB_PORT),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    ssl: {
+      ca: fs.readFileSync(path.join(__dirname, "sqlpub-mysql-ca.pem")),
+      rejectUnauthorized: true, // 校验证书链
+      verifyIdentity: true,     // 校验主机名
+    },
   });
 
-  const [rows] = await connection.execute("SELECT 1 AS ok");
-  console.log(rows);
-
-  await connection.end();
+  try {
+    const [rows] = await connection.query("SELECT 1 AS ok");
+    console.log(rows[0].ok);
+  } finally {
+    await connection.end();
+  }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error.code, error.message);
+  process.exitCode = 1;
+});
 ```
 
-**连接池（生产环境推荐）：**
+**使用连接池**
+
+把相同的 `ssl` 配置传给 `createPool`。应用启动时创建一次连接池，退出时调用 `pool.end()`。
 
 ```javascript
 const mysql = require("mysql2/promise");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT || 3306),
+  port: Number(process.env.DB_PORT),
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+  ssl: {
+    ca: fs.readFileSync(path.join(__dirname, "sqlpub-mysql-ca.pem")),
+    rejectUnauthorized: true,
+    verifyIdentity: true,
+  },
   waitForConnections: true,
   connectionLimit: 10,
 });
